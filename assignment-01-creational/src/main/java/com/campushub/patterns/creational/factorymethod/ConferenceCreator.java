@@ -6,7 +6,12 @@ import org.springframework.stereotype.Component;
 @Component
 public class ConferenceCreator extends EventCreator {
     @Override
-    public EventType type() { return EventType.CONFERENCE; }
+    public EventType type() {
+        return EventType.CONFERENCE;
+    }
 
     @Override
-    protected EventProduct createProduct() { return new ConferenceProgram(); }}
+    protected EventProduct createProduct() {
+        return new ConferenceProgram();
+    }
+}
