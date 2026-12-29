@@ -1,5 +1,8 @@
 package com.campushub.patterns.structural.facade;
 
+import com.campushub.domain.AddOn;
+import com.campushub.domain.Booking;
+import com.campushub.domain.Channel;
 import com.campushub.dto.BookingContracts.BookingRequest;
 import com.campushub.dto.BookingContracts.BookingView;
 import com.campushub.dto.BookingContracts.PriceBreakdown;
@@ -46,24 +49,26 @@ public class ReservationFacade {
 
     @Transactional
     public BookingView reserve(BookingRequest request) {
-        // Optional naming idea (not a requirement): "BookingWorkflowGateway".
-        // Optional naming idea (not a requirement): "ReservationServiceBoundary".
-        // Optional naming idea (not a requirement): "completeSeatReservation".
-        // Optional naming idea (not a requirement): "reservationSteps".
-        // Earlier design notes used "one doorway into checkout".
-        // Earlier design notes used "ReservationHandoffNotes.java".
-        // TODO [A2-FA-01] Coordinate validation, pricing, confirmation and durable booking.
-        // Use the existing services rather than reimplementing them here. Keep the event lock
-        // across the check and write. Rejected requests must not leave a booking or a delivery.
-        // Criteria: one reservation, a stored total and one channel receipt. Explain why the order matters.
-        throw CampusException.incomplete("A2-FA-01");
+        var context = load(request, true);
+        var event = context.event();
+        var participant = context.participant();
+
+        validation.validate(context);
+        var price = pricing.quote(event, participant, context.addons());
+
+        String subject = "Confirmed";
+        String body = "Your seat is booked for " + event.getTitle();
+        var notification = notifications.send(event, participant, request.channel(), subject, body);
+
+        Booking booking = new Booking(event, participant, context.addons(), price.total(),
+                request.channel(), clock.instant(), notification.getReference());
+        Booking saved = ledger.record(booking);
+        return BookingView.of(saved);
     }
 
     @Transactional(readOnly = true)
     public PriceBreakdown preview() {
-        // TODO [A2-FA-01] Wire a read-only trace to your facade. Preview a certificate at event 2 for participant 3.
-        // This is a quote, not a live reservation; it must not write or send a confirmation.
-        throw CampusException.incomplete("A2-FA-01");
+        return quote(new BookingRequest(2L, 3L, Set.of(AddOn.CERTIFICATE), Channel.EMAIL));
     }
 
     private ReservationContext load(BookingRequest request, boolean lock) {

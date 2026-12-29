@@ -3,23 +3,35 @@ package com.campushub.patterns.structural.composite;
 import com.campushub.domain.AgendaEntry;
 import com.campushub.exception.CampusException;
 import org.springframework.stereotype.Component;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Component
 public class AgendaAssembler {
     public AgendaNode assemble(String title, List<AgendaEntry> entries) {
-        // Optional naming idea (not a requirement): "AgendaBlockComponent".
-        // Optional naming idea (not a requirement): "ProgramSessionBranch".
-        // Optional naming idea (not a requirement): "rollUpProgramMinutes".
-        // Earlier design notes used "describeAgendaBranch".
-        // Earlier design notes used "nestedProgramItems".
-        // Earlier design notes used "foldsNestedProgramDurations".
-        // Earlier design notes used "program branch rollup".
-        // TODO [A2-CO-01] Turn the rows into groups and activities under synthetic root id 0.
-        // A group contains AgendaNodes, including other groups. It delegates recursive totals and
-        // descriptions to them; the service should not distinguish every concrete component.
-        // Criteria: preserve order, count leaves only, support empty groups and reject orphan rows.
-        // Reflection: why doesn't the number of immediate children give the number of activities?
-        throw CampusException.incomplete("A2-CO-01");
+        List<AgendaEntry> placed = new ArrayList<>();
+        List<AgendaNode> topLevel = childrenOf(null, entries, placed);
+
+        if (placed.size() != entries.size()) {
+            throw CampusException.invalid("parentId", "Every agenda row must belong to a group in this agenda.");
+        }
+        return new AgendaGroup(0L, title, "", topLevel);
+    }
+
+    private List<AgendaNode> childrenOf(Long parentId, List<AgendaEntry> entries, List<AgendaEntry> placed) {
+        List<AgendaNode> result = new ArrayList<>();
+        for (AgendaEntry row : entries) {
+            if (Objects.equals(row.getParentId(), parentId)) {
+                placed.add(row);
+                if (row.getMinutes() != null) {
+                    result.add(new AgendaActivity(row.getId(), row.getTitle(), row.getDescription(), row.getMinutes()));
+                } else {
+                    List<AgendaNode> children = childrenOf(row.getId(), entries, placed);
+                    result.add(new AgendaGroup(row.getId(), row.getTitle(), row.getDescription(), children));
+                }
+            }
+        }
+        return result;
     }
 }
