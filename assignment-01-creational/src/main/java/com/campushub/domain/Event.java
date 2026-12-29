@@ -1,6 +1,5 @@
 package com.campushub.domain;
 
-import com.campushub.exception.CampusException;
 import com.campushub.patterns.creational.prototype.EventPrototype;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -101,15 +100,9 @@ public class Event implements EventPrototype {
     }
 
     @Override
-    public Event copyEdition(String newTitle) {
-        // Optional naming idea (not a requirement): "EditionCopyTemplate".
-        // Earlier design notes used "copyAsUpcomingEdition".
-        // Earlier design notes used "preservedEditionTags".
-        // Earlier design notes used "clonedEditionTagsStayIndependent".
-        // Earlier design notes used "an independent edition snapshot".
-        // TODO [A1-PR-01] Duplicate this edition as a new scheduled event with independent mutable data.
-        // Keep all configuration except the requested title; identity belongs to the new database row.
-        // Criteria: editing the copy's tags leaves the original unchanged. Contrast with a shallow clone.
-        throw CampusException.incomplete("A1-PR-01");
-    }
+public Event copyEdition(String newTitle) {
+    var config = new EventConfig(type, format, newTitle, organizer, startsAt,
+            capacity, basePrice, location, description, tags);
+    return new Event(config, track, resources());
+}
 }
