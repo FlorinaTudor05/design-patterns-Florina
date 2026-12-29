@@ -39,16 +39,34 @@ public final class EventBuilder {
         return this;
     }
 
-    public EventConfig build() {
-        // Optional naming idea (not a requirement): "EventDraftBuilder".
-        // Optional naming idea (not a requirement): "normalizeEventDraft".
-        // Optional naming idea (not a requirement): "freezeEditionSettings".
-        // Earlier design notes used "draftMetadata".
-        // Earlier design notes used "edition setup handshake".
-        // TODO [A1-BU-01] Build a validated configuration, never a partially valid JPA entity.
-        // Keep required fields required and apply the documented currency, location and tag defaults.
-        // Criteria: validate non-HTTP callers too, and make earlier configurations immune to later
-        // changes to the builder or input collection. Why should validation happen at the boundary?
-        throw CampusException.incomplete("A1-BU-01");
+   public EventConfig build() {
+    if (type == null) {
+        throw CampusException.invalid("type", "Type is required.");
     }
+    if (format == null) {
+        throw CampusException.invalid("format", "Format is required.");
+    }
+    if (title == null || title.isBlank()) {
+        throw CampusException.invalid("title", "Title is required.");
+    }
+    if (organizer == null || organizer.isBlank()) {
+        throw CampusException.invalid("organizer", "Organizer is required.");
+    }
+    if (startsAt == null) {
+        throw CampusException.invalid("startsAt", "Start date is required.");
+    }
+    if (capacity < 1 || capacity > 10_000) {
+        throw CampusException.invalid("capacity", "Capacity must be between 1 and 10,000.");
+    }
+
+    BigDecimal finalPrice = basePrice == null ? new BigDecimal("0.00") : basePrice;
+    String finalDescription = description == null ? "" : description;
+    List<String> finalTags = tags == null ? List.of() : tags;
+
+    String defaultLocation = format == EventFormat.ONLINE ? "Virtual campus" : "Main campus";
+    String finalLocation = location == null || location.isBlank() ? defaultLocation : location;
+
+    return new EventConfig(type, format, title, organizer, startsAt,
+            capacity, finalPrice, finalLocation, finalDescription, finalTags);
+}
 }
